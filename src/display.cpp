@@ -1,5 +1,7 @@
 #include "display.h"
 
+#define SCAN_INTERVAL_US 200
+
 const uint8_t rows[8] = {
     PC0, PC1, PC2, PC3,
     PC4, PC5, PC6, PC7
@@ -10,6 +12,7 @@ const uint8_t cols[8] = {
     PD6, PD7, PA1, PA2
 };
 
+static uint32_t lastScanTime = 0;
 static uint8_t currentRow = 0;
 
 uint8_t frameBuffer[8] = {0};
@@ -34,7 +37,7 @@ void displayClear() {
 
 }
 
-void displayUpdate() {
+void displayRowUpdate() {
 
     digitalWrite(rows[currentRow], LOW);
 
@@ -57,4 +60,12 @@ void displayUpdate() {
 
     digitalWrite(rows[currentRow], HIGH);
 
+}
+
+void displayUpdate() {
+
+    if (micros() - lastScanTime >= SCAN_INTERVAL_US) {
+        lastScanTime = micros();
+        displayRowUpdate();
+    }
 }
