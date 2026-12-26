@@ -5,15 +5,23 @@
 #include "display.h"
 #include "button.h"
 #include "animations.h"
+#include "font.h"
+#include "functions.h"
 
 #define BUTTON_PIN PD0
 #define EMOJI_ANIMATION_PLAY_SPEED_MS 200
 #define EMOJI_ANIMATION_FRAME_COUNT 24
 #define EMOJI_ANIMATION_COUNT 9
+#define TEXT_SCROLL_SPEED_MS 100
+#define SCREEN_WIDTH 8
+#define SCREEN_HEIGHT 8
 
 void blink();
 void iterate();
 void emojiAnimation();
+void printText(const char* textToPrint, int8_t fontNumber);
+
+const char text[] = "@ARTITULE";
 
 void setup() {
 
@@ -31,6 +39,10 @@ void loop() {
     iterate();
 
     emojiAnimation();
+
+    printText(text, 0);
+    printText(text, 1);
+    printText(text, 2);
 
 }
 
@@ -119,8 +131,8 @@ void iterate() {
 
 void emojiAnimation() {
 
-    int8_t currentAnimation;
-    int8_t currentAnimationFrame;
+    int8_t currentAnimation = 0;
+    int8_t currentAnimationFrame = 0;
 
     displayClear();
 
@@ -157,4 +169,52 @@ void emojiAnimation() {
 
     }
 
+}
+
+void printText(const char* textToPrint, int8_t fontNumber) {
+
+    const char* text = textToPrint;
+
+    uint16_t fullOffset = 0;
+    uint8_t textLength = 0;
+    for (uint8_t counter = 0; text[counter] != '\0'; counter++) {
+        textLength++;
+    }
+    uint16_t stringFullLength = textLength * 6 - 1 + SCREEN_WIDTH;
+
+    if (fontNumber >= fontCount || fontNumber < 0) {
+        fontNumber = 0;
+    }
+    const Fonts font = fonts[fontNumber];
+
+    while (1) {
+
+
+        ButtonEvent event = buttonTick();
+        if (event == BUTTON_SHORT_PRESS) {
+
+        }
+        else if (event == BUTTON_LONG_PRESS) {
+            displayClear();
+            return;
+        }
+
+        static uint32_t moveTimer = millis();
+        if (millis() - moveTimer >= TEXT_SCROLL_SPEED_MS) {
+            moveTimer = millis();
+            fullOffset++;
+        }
+        if (fullOffset >= stringFullLength) {
+            fullOffset = 0;
+        }
+
+
+        displayClear();
+
+        for (int8_t i = 0; text[i] != '\0'; i++) {
+            drawChar(text[i], font,  i * (5 + 1) - fullOffset + SCREEN_WIDTH);
+        }
+
+        displayUpdate();
+    };
 }
