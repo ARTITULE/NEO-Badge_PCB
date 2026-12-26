@@ -1,0 +1,10 @@
+#pragma once
+#include <Arduino.h>
+
+#define BUTTON_PIN PD0
+#define EMOJI_ANIMATION_PLAY_SPEED_MS 200
+#define EMOJI_ANIMATION_FRAME_COUNT 24
+#define EMOJI_ANIMATION_COUNT 9
+#define TEXT_SCROLL_SPEED_MS 100
+#define SCREEN_WIDTH 8
+#define SCREEN_HEIGHT 8
