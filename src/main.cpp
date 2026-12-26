@@ -29,6 +29,8 @@ void setup() {
     displayBegin();
     buttonBegin(BUTTON_PIN);
 
+    startupAnimation();
+
     displayClear();
 
 }

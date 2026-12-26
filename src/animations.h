@@ -15,3 +15,4 @@ struct Animations {
     const uint8_t (*frames)[8];
 };
 extern const Animations animations[];
+extern const Animations startupAnimations[];

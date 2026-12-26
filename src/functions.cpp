@@ -1,5 +1,9 @@
 #include "functions.h"
 
+// The following is used to create a random number generator
+static volatile uint8_t startupNoise[64]
+    __attribute__((section(".noinit"), used));
+
 void drawChar(char c, const Fonts& font, int8_t xOffset) {
 
     if (c < 0x20 || c > 0x7E) {
@@ -74,4 +78,41 @@ ButtonEvent printText(const char* textToPrint, int8_t fontNumber) {
 
         displayUpdate();
     };
+}
+
+void startupAnimation() {
+
+    // The following creates a random seed based on SRAM noise
+    uint32_t seed = 2166136261UL;
+    for (uint8_t i = 0; i < sizeof(startupNoise); i++) {
+        seed ^= startupNoise[i];
+        seed *= 16777619UL;
+    }
+    randomSeed(seed);
+
+    int8_t animationIndex = random(0, STARTUP_ANIMATION_COUNT);
+    int8_t currentAnimationFrame = 0;
+    const Animations& anim = startupAnimations[animationIndex];
+
+    displayClear();
+
+    while (1) {
+
+        
+        static uint32_t animationTimer = millis();
+        if (millis() - animationTimer >= STARTUP_ANIMATION_PLAY_SPEED_MS) {
+            animationTimer = millis();
+            currentAnimationFrame ++;
+            if (currentAnimationFrame >= STARTUP_ANIMATION_FRAME_COUNT) {
+                displayClear();
+                return;
+            } 
+        }
+
+        for (int8_t row = 0; row < 8; row++) {
+            frameBuffer[row] = anim.frames[currentAnimationFrame][row];
+        }
+
+        displayUpdate();
+    }
 }
