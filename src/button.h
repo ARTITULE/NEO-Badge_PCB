@@ -4,6 +4,7 @@
 enum ButtonEvent {
     BUTTON_NONE,
     BUTTON_SHORT_PRESS,
+    BUTTON_DOUBLE_PRESS,
     BUTTON_LONG_PRESS,
 };
 
