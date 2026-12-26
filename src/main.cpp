@@ -7,21 +7,22 @@
 #include "animations.h"
 #include "font.h"
 #include "functions.h"
+#include "config.h"
 
-#define BUTTON_PIN PD0
-#define EMOJI_ANIMATION_PLAY_SPEED_MS 200
-#define EMOJI_ANIMATION_FRAME_COUNT 24
-#define EMOJI_ANIMATION_COUNT 9
-#define TEXT_SCROLL_SPEED_MS 100
-#define SCREEN_WIDTH 8
-#define SCREEN_HEIGHT 8
 
 void blink();
 void iterate();
 void emojiAnimation();
-void printText(const char* textToPrint, int8_t fontNumber);
+void entropy();
+void textMode(const char* const textArray[], const uint8_t textCount);
 
-const char text[] = "@ARTITULE";
+const char* const texts[] = {
+    "Neo_Badge_PCB",
+    "by @ARTITULE",
+    "See you!"
+};
+
+const uint8_t textCount = sizeof(texts) / sizeof(texts[0]);
 
 void setup() {
 
@@ -34,15 +35,16 @@ void setup() {
 
 void loop() {
 
+    textMode(texts, textCount);
+
+    entropy();
+
     blink();
 
     iterate();
 
     emojiAnimation();
 
-    printText(text, 0);
-    printText(text, 1);
-    printText(text, 2);
 
 }
 
@@ -93,7 +95,7 @@ void iterate() {
 
     int8_t row;
     int8_t col;
-    int16_t travelDelay = 210;
+    uint16_t travelDelay = 210;
 
     while (1) {
 
@@ -171,27 +173,25 @@ void emojiAnimation() {
 
 }
 
-void printText(const char* textToPrint, int8_t fontNumber) {
 
-    const char* text = textToPrint;
 
-    uint16_t fullOffset = 0;
-    uint8_t textLength = 0;
-    for (uint8_t counter = 0; text[counter] != '\0'; counter++) {
-        textLength++;
+void entropy() {
+
+    static uint16_t periods[SCREEN_HEIGHT][SCREEN_WIDTH];
+    for (uint8_t i = 0; i < SCREEN_HEIGHT; i++) {
+        for (uint8_t j = 0; j < SCREEN_WIDTH; j++) {
+            periods[i][j] = random(950,1000);
+        }
     }
-    uint16_t stringFullLength = textLength * 6 - 1 + SCREEN_WIDTH;
 
-    if (fontNumber >= fontCount || fontNumber < 0) {
-        fontNumber = 0;
-    }
-    const Fonts font = fonts[fontNumber];
+    uint32_t startTime = millis();
+    uint32_t updateTimer = millis();
 
     while (1) {
 
-
         ButtonEvent event = buttonTick();
         if (event == BUTTON_SHORT_PRESS) {
+            startTime = millis();
 
         }
         else if (event == BUTTON_LONG_PRESS) {
@@ -199,22 +199,48 @@ void printText(const char* textToPrint, int8_t fontNumber) {
             return;
         }
 
-        static uint32_t moveTimer = millis();
-        if (millis() - moveTimer >= TEXT_SCROLL_SPEED_MS) {
-            moveTimer = millis();
-            fullOffset++;
-        }
-        if (fullOffset >= stringFullLength) {
-            fullOffset = 0;
-        }
-
-
-        displayClear();
-
-        for (int8_t i = 0; text[i] != '\0'; i++) {
-            drawChar(text[i], font,  i * (5 + 1) - fullOffset + SCREEN_WIDTH);
+        if (millis() - updateTimer >= 10) {
+            updateTimer = millis();        
+            displayClear();
+            uint32_t elapsedTime = millis() - startTime;
+            for (int8_t i = 0; i < SCREEN_HEIGHT; i++) {
+                for (int8_t j = 0; j < SCREEN_WIDTH; j++) {
+                    
+                    if (elapsedTime % periods[i][j] < periods[i][j] / 2) {
+                        frameBuffer[i] |= (1 << (SCREEN_WIDTH - (j + 1)));
+                    }
+                }
+            }
         }
 
         displayUpdate();
-    };
+    }
+
+}
+
+void textMode(const char* const textArray[], const uint8_t textCount) {
+
+    if (textCount == 0) {
+        return;
+    }
+
+    static uint8_t textIndex = 0;
+    static uint8_t fontIndex = 0;
+
+    while (1) {
+        
+        ButtonEvent returnedEvent = printText(textArray[textIndex], fontIndex);
+        if (returnedEvent == BUTTON_SHORT_PRESS) {
+            textIndex = (textIndex + 1) % textCount;
+        }
+        else if (returnedEvent == BUTTON_DOUBLE_PRESS) {
+            fontIndex = (fontIndex + 1) % fontCount;
+        }
+        else if (returnedEvent == BUTTON_LONG_PRESS) {
+            displayClear();
+            return;
+        }
+    
+    }
+    
 }
