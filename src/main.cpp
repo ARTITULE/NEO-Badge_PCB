@@ -41,12 +41,11 @@ void loop() {
 
     entropy();
 
+    emojiAnimation();
+
     blink();
 
     iterate();
-
-    emojiAnimation();
-
 
 }
 
